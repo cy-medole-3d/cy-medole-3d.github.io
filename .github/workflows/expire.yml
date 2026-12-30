@@ -1,0 +1,26 @@
+name: expire
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: expire
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node .github/expire.js
+      - name: push (history squashed, single commit)
+        run: |
+          if [ -f .expired-changed ]; then
+            rm .expired-changed
+            git config user.name cy-medole-3d
+            git config user.email cy-medole-3d@users.noreply.github.com
+            git checkout -q --orphan squash
+            git add -A
+            git commit -qm update
+            git push --force-with-lease=main:$GITHUB_SHA origin squash:main
+          fi
